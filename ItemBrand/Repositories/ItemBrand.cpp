@@ -1,6 +1,6 @@
 #include "ItemBrand/Repositories/ItemBrand.hpp"
 #include <OmniData/DataTable.hpp>
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 #include <OmniData/QueryBuilder.hpp>
 
 namespace omnisphere::repositories {
@@ -8,17 +8,18 @@ static const std::vector<std::string> brandSelectFields = {
     "Entry",      "Code",          "Name",      "CreatedBy",
     "CreateDate", "LastUpdatedBy", "UpdateDate"};
 
-ItemBrand::ItemBrand(std::shared_ptr<omnisphere::data::Database> _database)
+ItemBrand::ItemBrand(std::shared_ptr<omnisphere::data::DatabasePool> _database)
     : database(std::move(_database)) {}
 
 int ItemBrand::GetCurrentSequence() const {
+  auto db = database->Acquire();
   try {
     const std::string sQuery =
         "SELECT COALESCE(\"ItemBrandSequence\", 0) + 1 \"ItemBrandsSequence\" FROM "
         "\"Sequences\" WHERE \"Entry\" = 1";
 
     omnisphere::types::DataTable data =
-        database->FetchResults(sQuery, "ItemBrand::GetCurrentSequence");
+        db->FetchResults(sQuery, "ItemBrand::GetCurrentSequence");
 
     if (data.RowsCount() == 1)
       return data[0]["ItemBrandsSequence"];
@@ -31,11 +32,12 @@ int ItemBrand::GetCurrentSequence() const {
 }
 
 bool ItemBrand::UpdateItemBrandsSequence() const {
+  auto db = database->Acquire();
   try {
     const std::string sQuery = "UPDATE \"Sequences\" SET \"ItemBrandSequence\" = "
                                "COALESCE(\"ItemBrandSequence\", 0) + 1 WHERE \"Entry\" = 1";
 
-    if (!database->RunStatement(sQuery, "ItemBrand::UpdateItemBrandsSequence"))
+    if (!db->RunStatement(sQuery, "ItemBrand::UpdateItemBrandsSequence"))
       return false;
 
     return true;
@@ -47,11 +49,12 @@ bool ItemBrand::UpdateItemBrandsSequence() const {
 
 bool ItemBrand::Create(
     const omnisphere::dtos::CreateItemBrand &createItemBrand) const {
+  auto db = database->Acquire();
   try {
     static const std::vector<std::string> insertColumns = {
         "Entry", "Code", "Name", "CreatedBy", "CreateDate"};
     const std::string sQuery =
-        omnisphere::types::BuildInsertQuery("Brands", insertColumns);
+        omnisphere::types::BuildInsertQuery("\"ItemBrands\"", insertColumns);
 
     std::vector<omnisphere::types::SQLParam> params = {
         omnisphere::types::MakeSQLParam(GetCurrentSequence()),
@@ -60,17 +63,17 @@ bool ItemBrand::Create(
         omnisphere::types::MakeSQLParam(createItemBrand.CreatedBy),
         omnisphere::types::MakeSQLParam(createItemBrand.CreateDate)};
 
-    if (!database->RunPrepared(sQuery, params, "Brand::Create"))
+    if (!db->RunPrepared(sQuery, params, "Brand::Create"))
       throw std::runtime_error("[RunPrepared exception]");
 
     if (!UpdateItemBrandsSequence())
       throw std::runtime_error("Error updating ItemBrands sequence");
 
-    database->CommitTransaction();
+    db->CommitTransaction();
 
     return true;
   } catch (const std::exception &e) {
-    database->RollbackTransaction();
+    db->RollbackTransaction();
     throw(std::runtime_error(std::string("[CreateItemBrand Exception]") +
                              e.what()));
   }
@@ -78,6 +81,7 @@ bool ItemBrand::Create(
 
 bool ItemBrand::Update(
     const omnisphere::dtos::UpdateItemBrand &updateItemBrand) const {
+  auto db = database->Acquire();
   try {
     std::vector<std::string> setColumns;
     std::vector<omnisphere::types::SQLParam> parameters;
@@ -97,17 +101,17 @@ bool ItemBrand::Update(
         omnisphere::types::MakeSQLParam(updateItemBrand.UpdateDate));
 
     const std::string sQuery =
-        omnisphere::types::BuildUpdateQuery("Brands", setColumns, "Code = ?");
+        omnisphere::types::BuildUpdateQuery("\"ItemBrands\"", setColumns, "\"Code\" = ?");
     parameters.push_back(omnisphere::types::MakeSQLParam(updateItemBrand.Code));
 
-    if (!database->RunPrepared(sQuery, parameters, "ItemBrand::Update"))
+    if (!db->RunPrepared(sQuery, parameters, "ItemBrand::Update"))
       throw std::runtime_error("[RunPrepared exception]");
 
-    database->CommitTransaction();
+    db->CommitTransaction();
 
     return true;
   } catch (const std::exception &e) {
-    database->RollbackTransaction();
+    db->RollbackTransaction();
     throw(std::runtime_error(std::string("[UpdateItemBrand Exception]") +
                              e.what()));
   }
@@ -115,13 +119,14 @@ bool ItemBrand::Update(
 
 omnisphere::types::DataTable
 ItemBrand::ReadAll(const std::vector<std::string> &fields) const {
+  auto db = database->Acquire();
   try {
     const std::vector<std::string> &selectFields =
         fields.empty() ? brandSelectFields : fields;
     auto qp = omnisphere::types::BuildQueryParts(selectFields, {});
-    const std::string sQuery = "SELECT " + qp.SelectClause + " FROM Brands";
+    const std::string sQuery = "SELECT " + qp.SelectClause + " FROM \"ItemBrands\"";
 
-    return database->FetchResults(sQuery, "ItemBrand::ReadAll");
+    return db->FetchResults(sQuery, "ItemBrand::ReadAll");
   } catch (const std::exception &e) {
     throw std::runtime_error(std::string("[ReadAllItemBrands Exception] ") +
                              " " + e.what());
@@ -131,20 +136,21 @@ ItemBrand::ReadAll(const std::vector<std::string> &fields) const {
 omnisphere::types::DataTable
 ItemBrand::Search(const std::vector<std::string> &fields,
                   const omnisphere::dtos::GetItemBrand &itemBrand) const {
+  auto db = database->Acquire();
   try {
     std::vector<omnisphere::types::Condition> conditions;
     std::vector<omnisphere::types::SQLParam> parameters;
 
     if (itemBrand.Entry.has_value()) {
-      conditions.push_back({"", "Entry", "=", "?"});
+      conditions.push_back({"", "\"Entry\"", "=", "?"});
       parameters.push_back(
           omnisphere::types::MakeSQLParam(itemBrand.Entry.value()));
     } else if (itemBrand.Code.has_value()) {
-      conditions.push_back({"", "Code", "=", "?"});
+      conditions.push_back({"", "\"Code\"", "=", "?"});
       parameters.push_back(
           omnisphere::types::MakeSQLParam(itemBrand.Code.value()));
     } else if (itemBrand.Name.has_value()) {
-      conditions.push_back({"", "Name", "LIKE", "?"});
+      conditions.push_back({"", "\"Name\"", "LIKE", "?"});
       parameters.push_back(
           omnisphere::types::MakeSQLParam("%" + itemBrand.Name.value() + "%"));
     }
@@ -153,10 +159,10 @@ ItemBrand::Search(const std::vector<std::string> &fields,
         fields.empty() ? brandSelectFields : fields;
     auto qp = omnisphere::types::BuildQueryParts(selectFields, conditions);
     const std::string sQuery =
-        "SELECT " + qp.SelectClause + " FROM Brands" +
+        "SELECT " + qp.SelectClause + " FROM \"ItemBrands\"" +
         (qp.WhereClause.empty() ? "" : " WHERE " + qp.WhereClause);
 
-    return database->FetchPrepared(sQuery, parameters, "ItemBrand::Read");
+    return db->FetchPrepared(sQuery, parameters, "ItemBrand::Read");
   } catch (const std::exception &e) {
     throw std::runtime_error(std::string("[ReadItemBrand Exception] ") + " " +
                              e.what());

@@ -1,6 +1,6 @@
 #include "ItemGroup/Repositories/ItemGroup.hpp"
 #include <OmniData/DataTable.hpp>
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 #include <OmniData/QueryBuilder.hpp>
 
 namespace omnisphere::repositories {
@@ -8,17 +8,18 @@ static const std::vector<std::string> groupSelectFields = {
     "Entry",      "Code",          "Name",      "CreatedBy",
     "CreateDate", "LastUpdatedBy", "UpdateDate"};
 
-ItemGroup::ItemGroup(std::shared_ptr<omnisphere::data::Database> Database)
+ItemGroup::ItemGroup(std::shared_ptr<omnisphere::data::DatabasePool> Database)
     : database(std::move(Database)) {}
 
 int ItemGroup::GetCurrentSequence() const {
+  auto db = database->Acquire();
   try {
     const std::string sQuery =
         "SELECT COALESCE(\"ItemGroupSequence\", 0) + 1 \"ItemGroupsSequence\" FROM "
         "\"Sequences\" WHERE \"Entry\" = 1";
 
     omnisphere::types::DataTable data =
-        database->FetchResults(sQuery, "ItemGroup::GetCurrentSequence");
+        db->FetchResults(sQuery, "ItemGroup::GetCurrentSequence");
 
     if (data.RowsCount() == 1)
       return data[0]["ItemGroupsSequence"];
@@ -31,11 +32,12 @@ int ItemGroup::GetCurrentSequence() const {
 }
 
 bool ItemGroup::UpdateItemGroupsSequence() const {
+  auto db = database->Acquire();
   try {
     const std::string sQuery = "UPDATE \"Sequences\" SET \"ItemGroupSequence\" = "
                                "COALESCE(\"ItemGroupSequence\", 0) + 1 WHERE \"Entry\" = 1";
 
-    if (!database->RunStatement(sQuery, "ItemGroup::UpdateItemGroupsSequence"))
+    if (!db->RunStatement(sQuery, "ItemGroup::UpdateItemGroupsSequence"))
       return false;
 
     return true;
@@ -47,11 +49,12 @@ bool ItemGroup::UpdateItemGroupsSequence() const {
 
 bool ItemGroup::Create(
     const omnisphere::dtos::CreateItemGroup &createItemGroup) const {
+  auto db = database->Acquire();
   try {
     static const std::vector<std::string> insertColumns = {
         "Entry", "Code", "Name", "CreatedBy", "CreateDate"};
     const std::string sQuery =
-        omnisphere::types::BuildInsertQuery("Groups", insertColumns);
+        omnisphere::types::BuildInsertQuery("\"ItemGroups\"", insertColumns);
 
     std::vector<omnisphere::types::SQLParam> params = {
         omnisphere::types::MakeSQLParam(GetCurrentSequence()),
@@ -60,17 +63,17 @@ bool ItemGroup::Create(
         omnisphere::types::MakeSQLParam(createItemGroup.CreatedBy),
         omnisphere::types::MakeSQLParam(createItemGroup.CreateDate)};
 
-    if (!database->RunPrepared(sQuery, params, "ItemGroup::Create"))
+    if (!db->RunPrepared(sQuery, params, "ItemGroup::Create"))
       throw std::runtime_error("[RunPrepared exception]");
 
     if (!UpdateItemGroupsSequence())
       throw std::runtime_error("Error updating item group sequence");
 
-    database->CommitTransaction();
+    db->CommitTransaction();
 
     return true;
   } catch (const std::exception &e) {
-    database->RollbackTransaction();
+    db->RollbackTransaction();
     throw(std::runtime_error(std::string("[CreateItemGroup Exception]") +
                              e.what()));
   }
@@ -78,6 +81,7 @@ bool ItemGroup::Create(
 
 bool ItemGroup::Update(
     const omnisphere::dtos::UpdateItemGroup &updateItemGroup) const {
+  auto db = database->Acquire();
   try {
     std::vector<std::string> setColumns;
     std::vector<omnisphere::types::SQLParam> parameters;
@@ -97,17 +101,17 @@ bool ItemGroup::Update(
         omnisphere::types::MakeSQLParam(updateItemGroup.UpdateDate));
 
     const std::string sQuery =
-        omnisphere::types::BuildUpdateQuery("Groups", setColumns, "Code = ?");
+        omnisphere::types::BuildUpdateQuery("\"ItemGroups\"", setColumns, "\"Code\" = ?");
     parameters.push_back(omnisphere::types::MakeSQLParam(updateItemGroup.Code));
 
-    if (!database->RunPrepared(sQuery, parameters, "ItemGroup::Update"))
+    if (!db->RunPrepared(sQuery, parameters, "ItemGroup::Update"))
       throw std::runtime_error("[RunPrepared exception]");
 
-    database->CommitTransaction();
+    db->CommitTransaction();
 
     return true;
   } catch (const std::exception &e) {
-    database->RollbackTransaction();
+    db->RollbackTransaction();
     throw(std::runtime_error(std::string("[UpdateItemGroup Exception]") +
                              e.what()));
   }
@@ -115,13 +119,14 @@ bool ItemGroup::Update(
 
 omnisphere::types::DataTable
 ItemGroup::ReadAll(const std::vector<std::string> &fields) const {
+  auto db = database->Acquire();
   try {
     const std::vector<std::string> &selectFields =
         fields.empty() ? groupSelectFields : fields;
     auto qp = omnisphere::types::BuildQueryParts(selectFields, {});
-    const std::string sQuery = "SELECT " + qp.SelectClause + " FROM Groups";
+    const std::string sQuery = "SELECT " + qp.SelectClause + " FROM \"ItemGroups\"";
 
-    return database->FetchResults(sQuery, "ItemGroup::ReadAll");
+    return db->FetchResults(sQuery, "ItemGroup::ReadAll");
   } catch (const std::exception &e) {
     throw std::runtime_error(std::string("[ReadAllItemGroups Exception] ") +
                              e.what());
@@ -131,20 +136,21 @@ ItemGroup::ReadAll(const std::vector<std::string> &fields) const {
 omnisphere::types::DataTable
 ItemGroup::Search(const std::vector<std::string> &fields,
                   const omnisphere::dtos::GetItemGroup &itemGroup) const {
+  auto db = database->Acquire();
   try {
     std::vector<omnisphere::types::Condition> conditions;
     std::vector<omnisphere::types::SQLParam> parameters;
 
     if (itemGroup.Entry.has_value()) {
-      conditions.push_back({"", "Entry", "=", "?"});
+      conditions.push_back({"", "\"Entry\"", "=", "?"});
       parameters.push_back(
           omnisphere::types::MakeSQLParam(itemGroup.Entry.value()));
     } else if (itemGroup.Code.has_value()) {
-      conditions.push_back({"", "Code", "=", "?"});
+      conditions.push_back({"", "\"Code\"", "=", "?"});
       parameters.push_back(
           omnisphere::types::MakeSQLParam(itemGroup.Code.value()));
     } else if (itemGroup.Name.has_value()) {
-      conditions.push_back({"", "Name", "LIKE", "?"});
+      conditions.push_back({"", "\"Name\"", "LIKE", "?"});
       parameters.push_back(
           omnisphere::types::MakeSQLParam("%" + itemGroup.Name.value() + "%"));
     } else {
@@ -156,9 +162,9 @@ ItemGroup::Search(const std::vector<std::string> &fields,
         fields.empty() ? groupSelectFields : fields;
     auto qp = omnisphere::types::BuildQueryParts(selectFields, conditions);
     const std::string sQuery =
-        "SELECT " + qp.SelectClause + " FROM Groups WHERE " + qp.WhereClause;
+        "SELECT " + qp.SelectClause + " FROM \"ItemGroups\" WHERE " + qp.WhereClause;
 
-    return database->FetchPrepared(sQuery, parameters, "ItemGroup::Read");
+    return db->FetchPrepared(sQuery, parameters, "ItemGroup::Read");
   } catch (const std::exception &e) {
     throw std::runtime_error(std::string("[ReadItemGroup Exception] ") +
                              e.what());

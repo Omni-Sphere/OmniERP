@@ -23,10 +23,10 @@ struct CreateStore : public omnisphere::dtos::BaseCreateDTO {
               std::optional<std::string> _LogoFile,
               std::optional<std::string> _ImagePath,
               std::optional<std::string> _ReportsPath,
-              std::optional<std::string> _TicketsPath, int _CreatedBy,
+              std::optional<std::string> _TicketsPath, std::string _CreatedBy,
               std::string _CreateDate)
       : omnisphere::dtos::BaseCreateDTO(std::move(_Code), std::move(_Name),
-                                        _CreatedBy, std::move(_CreateDate)),
+                                        std::move(_CreatedBy), std::move(_CreateDate)),
         GuestCustomer(_GuestCustomer), Address(std::move(_Address)),
         Address2(std::move(_Address2)), City(_City), State(_State),
         ZipCode(_ZipCode), Country(_Country), TaxID(std::move(_TaxID)),

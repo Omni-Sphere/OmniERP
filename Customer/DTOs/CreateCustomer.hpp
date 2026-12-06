@@ -15,9 +15,9 @@ public:
                  std::optional<std::string> _Email,
                  std::optional<std::string> _Phone, int _PaymentTerms,
                  double _MaxDiscount, std::optional<double> _CreditLimit,
-                 int _CreatedBy, std::string _CreateDate)
+                 std::string _CreatedBy, std::string _CreateDate)
       : omnisphere::models::BaseModel(
-            _Entry, std::move(_Code), std::move(_Name), _CreatedBy,
+            _Entry, std::move(_Code), std::move(_Name), std::move(_CreatedBy),
             std::move(_CreateDate), std::nullopt, std::nullopt),
         FirstName(std::move(_FirstName)), MiddleName(std::move(_MiddleName)),
         LastName(std::move(_LastName)),

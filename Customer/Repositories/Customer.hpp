@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 
 #include "Customer/DTOs/CreateCustomer.hpp"
 #include "Customer/DTOs/UpdateCustomer.hpp"
@@ -13,7 +13,7 @@
 namespace omnisphere::repositories {
 class Customer {
 public:
-  explicit Customer(std::shared_ptr<omnisphere::data::Database> database);
+  explicit Customer(std::shared_ptr<omnisphere::data::DatabasePool> database);
   ~Customer();
 
   bool Create(const omnisphere::dtos::CreateCustomer &_customer) const;
@@ -22,7 +22,7 @@ public:
   omnisphere::types::DataTable ReadAll(const std::vector<std::string>& fields = {}) const;
 
 private:
-  std::shared_ptr<omnisphere::data::Database> Database;
+  std::shared_ptr<omnisphere::data::DatabasePool> Database;
 
   template <typename T>
   void AddInsertParam(const std::string &field, const T &value,

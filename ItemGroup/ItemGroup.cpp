@@ -6,17 +6,17 @@
 #include "ItemGroup/Models/ItemGroup.hpp"
 #include "ItemGroup/Repositories/ItemGroup.hpp"
 #include <OmniData/DataTable.hpp>
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 
 namespace omnisphere::services {
 struct ItemGroup::Impl {
   std::shared_ptr<omnisphere::repositories::ItemGroup> itemGroupRepository;
-  explicit Impl(std::shared_ptr<omnisphere::data::Database> db)
+  explicit Impl(std::shared_ptr<omnisphere::data::DatabasePool> db)
       : itemGroupRepository(
             std::make_shared<omnisphere::repositories::ItemGroup>(db)) {}
 };
 
-ItemGroup::ItemGroup(std::shared_ptr<omnisphere::data::Database> db)
+ItemGroup::ItemGroup(std::shared_ptr<omnisphere::data::DatabasePool> db)
     : pimpl(std::make_unique<Impl>(db)) {}
 
 ItemGroup::~ItemGroup() = default;

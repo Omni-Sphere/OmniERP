@@ -1,5 +1,5 @@
 #pragma once
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 #include <OmniData/DataTable.hpp>
 #include "Department/DTOs/Department.hpp"
 
@@ -7,7 +7,7 @@ namespace omnisphere::repositories {
 class DepartmentRepository {
 public:
   explicit DepartmentRepository(
-      std::shared_ptr<omnisphere::data::Database> Database);
+      std::shared_ptr<omnisphere::data::DatabasePool> Database);
   ~DepartmentRepository();
 
   bool Create(const omnisphere::dtos::CreateDepartment &department) const;
@@ -18,7 +18,7 @@ public:
   bool Delete(int entry) const;
 
 private:
-  std::shared_ptr<omnisphere::data::Database> database;
+  std::shared_ptr<omnisphere::data::DatabasePool> database;
   int GetCurrentSequence() const;
   bool UpdateSequence() const;
 };

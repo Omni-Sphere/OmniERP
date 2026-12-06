@@ -21,7 +21,7 @@ bool Item::Create(const omnisphere::dtos::CreateItem &item) const {
     conn->BeginTransaction();
 
     auto insertData = omnisphere::types::BuildInsertQuery(
-        "Items", GetCurrentSequence(), item);
+        "\"Items\"", GetCurrentSequence(), item);
 
     if (!conn->RunPrepared(insertData.Query, insertData.Parameters,
                            "Item::Create"))
@@ -45,12 +45,12 @@ bool Item::Update(const omnisphere::dtos::UpdateItem &item) const {
     auto cols = omnisphere::types::ExtractUpdateColumns(item);
 
     cols.push_back(
-        {"LastUpdatedBy", omnisphere::types::MakeSQLParam(item.LastUpdatedBy)});
+        {"\"LastUpdatedBy\"", omnisphere::types::MakeSQLParam(item.LastUpdatedBy)});
     cols.push_back(
-        {"UpdateDate", omnisphere::types::MakeSQLParam(item.UpdateDate)});
+        {"\"UpdateDate\"", omnisphere::types::MakeSQLParam(item.UpdateDate)});
 
     auto updateResult = omnisphere::types::BuildUpdateQuery(
-        "Items", cols, "Code", omnisphere::types::MakeSQLParam(item.Code));
+        "\"Items\"", cols, "\"Code\"", omnisphere::types::MakeSQLParam(item.Code));
 
     if (!conn->RunPrepared(updateResult.Query, updateResult.Parameters,
                            "Item::Update"))
@@ -186,13 +186,13 @@ Item::Search(const std::vector<std::string> &fields,
     }
 
     static const std::map<std::string, omnisphere::types::RelationMap>
-        relations = {{"Brand", {"Brands", "B", "Entry", "I.Brand = B.Entry"}},
-                     {"Group", {"Groups", "G", "Entry", "I.Group = G.Entry"}}};
+        relations = {{"Brand", {"\"ItemBrands\"", "B", "\"Entry\"", "I.\"Brand\" = B.\"Entry\""}},
+                     {"Group", {"\"ItemGroups\"", "G", "\"Entry\"", "I.\"Group\" = G.\"Entry\""}}};
 
     omnisphere::types::QueryParts queryParts =
         omnisphere::types::BuildQueryParts(fields, conditions, relations, "I");
 
-    std::string sQuery = "SELECT " + queryParts.SelectClause + " FROM Items I" +
+    std::string sQuery = "SELECT " + queryParts.SelectClause + " FROM \"Items\" I" +
                          queryParts.JoinClause;
     if (!queryParts.WhereClause.empty()) {
       sQuery += " WHERE " + queryParts.WhereClause;
@@ -208,7 +208,7 @@ Item::Search(const std::vector<std::string> &fields,
 omnisphere::types::DataTable Item::GetByIds(const std::vector<int> &ids) const {
   if (ids.empty() || !Database) return {};
   auto conn = Database->Acquire();
-  std::string sQuery = "SELECT Entry, Code, Name, Price, OnHand, IsActive FROM Items WHERE Entry IN (";
+  std::string sQuery = "SELECT \"Entry\", \"Code\", \"Name\", \"Price\", \"OnHand\", \"IsActive\" FROM \"Items\" WHERE \"Entry\" IN (";
   std::vector<omnisphere::types::SQLParam> params;
   for (size_t i = 0; i < ids.size(); ++i) {
     if (i > 0) sQuery += ", ";
@@ -223,7 +223,7 @@ ItemCursorPage Item::GetPage(std::optional<int> afterEntry, int limit) const {
   if (!Database) return {};
   auto conn = Database->Acquire();
 
-  std::string countQuery = "SELECT COALESCE(COUNT(*), 0) AS Total FROM Items";
+  std::string countQuery = "SELECT COALESCE(COUNT(*), 0) AS \"Total\" FROM \"Items\"";
   auto totalTable = conn->FetchResults(countQuery);
   int totalCount = 0;
   if (totalTable.RowsCount() > 0) {
@@ -234,11 +234,11 @@ ItemCursorPage Item::GetPage(std::optional<int> afterEntry, int limit) const {
   std::vector<omnisphere::types::SQLParam> params;
 
   if (afterEntry.has_value()) {
-    sQuery = "SELECT Entry, Code, Name, Price, OnHand, IsActive FROM Items WHERE Entry > ? ORDER BY Entry ASC LIMIT ?";
+    sQuery = "SELECT \"Entry\", \"Code\", \"Name\", \"Price\", \"OnHand\", \"IsActive\" FROM \"Items\" WHERE \"Entry\" > ? ORDER BY \"Entry\" ASC LIMIT ?";
     params.push_back(omnisphere::types::MakeSQLParam(afterEntry.value()));
     params.push_back(omnisphere::types::MakeSQLParam(limit + 1));
   } else {
-    sQuery = "SELECT Entry, Code, Name, Price, OnHand, IsActive FROM Items ORDER BY Entry ASC LIMIT ?";
+    sQuery = "SELECT \"Entry\", \"Code\", \"Name\", \"Price\", \"OnHand\", \"IsActive\" FROM \"Items\" ORDER BY \"Entry\" ASC LIMIT ?";
     params.push_back(omnisphere::types::MakeSQLParam(limit + 1));
   }
 

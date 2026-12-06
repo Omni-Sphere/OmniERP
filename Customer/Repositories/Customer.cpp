@@ -1,12 +1,12 @@
 #include "Customer/Repositories/Customer.hpp"
 #include "Customer/Models/Customer.hpp"
 #include <OmniData/DataTable.hpp>
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 #include <OmniData/SQLParams.hpp>
 #include <OmniData/QueryBuilder.hpp>
 
 namespace omnisphere::repositories {
-Customer::Customer(std::shared_ptr<omnisphere::data::Database> database)
+Customer::Customer(std::shared_ptr<omnisphere::data::DatabasePool> database)
     : Database(database) {}
 
 Customer::~Customer() = default;
@@ -48,10 +48,11 @@ void Customer::AddSetParam(
 }
 
 bool Customer::Create(const omnisphere::dtos::CreateCustomer &_customer) const {
+  auto db = Database->Acquire();
   try {
     int entryId = GetCurrentSequence();
 
-    Database->BeginTransaction();
+    db->BeginTransaction();
 
     std::vector<std::string> fields;
     std::vector<omnisphere::types::SQLParam> params;
@@ -87,23 +88,24 @@ bool Customer::Create(const omnisphere::dtos::CreateCustomer &_customer) const {
     }
     query += ")" + values + ")";
 
-    if (!Database->RunPrepared(query, params))
+    if (!db->RunPrepared(query, params))
       throw std::runtime_error("[RunPrepared exception]");
 
     if (!UpdateCustomerSequence())
       throw std::runtime_error("[UpdateCustomerSequence exception]");
 
-    Database->CommitTransaction();
+    db->CommitTransaction();
 
     return true;
   } catch (const std::exception &e) {
-    Database->RollbackTransaction();
+    db->RollbackTransaction();
     throw std::runtime_error(std::string("[CreateCustomer Exception] ") +
                              e.what());
   }
 }
 
 bool Customer::Update(const omnisphere::dtos::UpdateCustomer &_customer) const {
+  auto db = Database->Acquire();
   try {
     std::string sQuery = "UPDATE \"Customers\" SET ";
     std::vector<omnisphere::types::SQLParam> params;
@@ -138,20 +140,21 @@ bool Customer::Update(const omnisphere::dtos::UpdateCustomer &_customer) const {
     sQuery += " WHERE \"Entry\" = ?";
     params.push_back(omnisphere::types::MakeSQLParam(_customer.Entry));
 
-    if (!Database->RunPrepared(sQuery, params))
+    if (!db->RunPrepared(sQuery, params))
       throw std::runtime_error("[RunPrepared exception]");
 
-    Database->CommitTransaction();
+    db->CommitTransaction();
 
     return true;
   } catch (const std::exception &e) {
-    Database->RollbackTransaction();
+    db->RollbackTransaction();
     throw std::runtime_error(std::string("[UpdateCustomer Exception] ") +
                              e.what());
   }
 }
 
 omnisphere::types::DataTable Customer::Read(int entry, const std::vector<std::string>& fields) const {
+  auto db = Database->Acquire();
   try {
     auto selectFields = omnisphere::types::FilterModelFields<omnisphere::models::Customer>(fields);
     std::vector<omnisphere::types::Condition> conditions = {{"", "\"Entry\"", "=", "?"}};
@@ -160,7 +163,7 @@ omnisphere::types::DataTable Customer::Read(int entry, const std::vector<std::st
     std::vector<omnisphere::types::SQLParam> params;
     params.push_back(omnisphere::types::MakeSQLParam(entry));
 
-    return Database->FetchPrepared(sQuery, params);
+    return db->FetchPrepared(sQuery, params);
   } catch (const std::exception &e) {
     throw std::runtime_error(std::string("[ReadCustomer Exception] ") +
                              e.what());
@@ -168,13 +171,14 @@ omnisphere::types::DataTable Customer::Read(int entry, const std::vector<std::st
 }
 
 omnisphere::types::DataTable Customer::ReadAll(const std::vector<std::string>& fields) const {
+  auto db = Database->Acquire();
   try {
     auto selectFields = omnisphere::types::FilterModelFields<omnisphere::models::Customer>(fields);
     std::vector<omnisphere::types::Condition> conditions = {{"", "\"IsActive\"", "=", "true"}};
     auto qp = omnisphere::types::BuildQueryParts(selectFields, conditions);
     std::string query = "SELECT " + qp.SelectClause + " FROM \"Customers\" WHERE " + qp.WhereClause;
 
-    return Database->FetchResults(query);
+    return db->FetchResults(query);
   } catch (const std::exception &e) {
     throw std::runtime_error(std::string("[ReadAllCustomer Exception] ") +
                              e.what());
@@ -182,9 +186,10 @@ omnisphere::types::DataTable Customer::ReadAll(const std::vector<std::string>& f
 }
 
 int Customer::GetCurrentSequence() const {
+  auto db = Database->Acquire();
   const std::string query = "SELECT COALESCE(\"CustomerSequence\", 0) + 1 "
                             "\"CustomerSequence\" FROM \"Sequences\" WHERE \"Entry\" = 1";
-  omnisphere::types::DataTable dataTable = Database->FetchResults(query);
+  omnisphere::types::DataTable dataTable = db->FetchResults(query);
 
   if (dataTable.IsEmpty())
     throw std::runtime_error("[GetCurrentSequence] No sequence found");
@@ -193,10 +198,11 @@ int Customer::GetCurrentSequence() const {
 }
 
 bool Customer::UpdateCustomerSequence() const {
+  auto db = Database->Acquire();
   const std::string query = "UPDATE \"Sequences\" SET \"CustomerSequence\" = "
                             "COALESCE(\"CustomerSequence\", 0) + 1 WHERE \"Entry\" = 1";
 
-  if (!Database->RunStatement(query))
+  if (!db->RunStatement(query))
     throw std::runtime_error("[RunStatement exception]");
 
   return true;

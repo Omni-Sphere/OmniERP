@@ -1,6 +1,6 @@
 #pragma once
 
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 #include <memory>
 #include <vector>
 
@@ -16,7 +16,7 @@ private:
   std::unique_ptr<Impl> pimpl;
 
 public:
-  explicit ItemGroup(std::shared_ptr<omnisphere::data::Database> db);
+  explicit ItemGroup(std::shared_ptr<omnisphere::data::DatabasePool> db);
 
   ~ItemGroup();
 

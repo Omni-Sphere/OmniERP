@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 
 #include "Customer/DTOs/CreateCustomer.hpp"
 #include "Customer/DTOs/UpdateCustomer.hpp"
@@ -12,7 +12,7 @@
 namespace omnisphere::services {
 class Customer {
 public:
-  explicit Customer(std::shared_ptr<omnisphere::data::Database> database);
+  explicit Customer(std::shared_ptr<omnisphere::data::DatabasePool> database);
   ~Customer();
 
   std::optional<omnisphere::models::Customer> Get(int entry, const std::vector<std::string>& fields = {}) const;

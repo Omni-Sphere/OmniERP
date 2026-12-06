@@ -48,26 +48,18 @@ else()
 endif()
 
 add_library(OmniERP SHARED
+    Inventory/InventoryService.cpp
+    Organization/OrganizationService.cpp
     Item/Item.cpp
     Item/Repositories/Item.cpp
     ItemGroup/ItemGroup.cpp
     ItemGroup/Repositories/ItemGroup.cpp
     ItemBrand/ItemBrand.cpp
     ItemBrand/Repositories/ItemBrand.cpp
-    Floor/Floor.cpp
-    Floor/Repositories/Floor.cpp
-    Area/Area.cpp
-    Area/Repositories/Area.cpp
-    Table/Table.cpp
-    Table/Repositories/Table.cpp
-    Company/Company.cpp
-    Company/Repositories/Company.cpp
     Store/Store.cpp
     Store/Repositories/Store.cpp
     Department/Department.cpp
     Department/Repositories/Department.cpp
-    Employee/Employee.cpp
-    Employee/Repositories/Employee.cpp
     Customer/Customer.cpp
     Customer/Repositories/Customer.cpp
 )
@@ -75,6 +67,7 @@ add_library(OmniERP SHARED
 target_include_directories(OmniERP
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>
         $<BUILD_INTERFACE:${OMNI_BASE_DIR}/include/OmniSphere>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )

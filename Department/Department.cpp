@@ -1,7 +1,7 @@
 #include "Department/Department.hpp"
 #include "Department/Repositories/Department.hpp"
 #include <OmniData/DataTable.hpp>
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 #include <OmniData/DataMapper.hpp>
 #include <stdexcept>
 #include <string>
@@ -9,13 +9,13 @@
 namespace omnisphere::department {
 struct Department::Impl {
   std::shared_ptr<omnisphere::repositories::DepartmentRepository> repository;
-  explicit Impl(std::shared_ptr<omnisphere::data::Database> database)
+  explicit Impl(std::shared_ptr<omnisphere::data::DatabasePool> database)
       : repository(
             std::make_shared<omnisphere::repositories::DepartmentRepository>(
                 database)) {}
 };
 
-Department::Department(std::shared_ptr<omnisphere::data::Database> database)
+Department::Department(std::shared_ptr<omnisphere::data::DatabasePool> database)
     : pImpl(std::make_unique<Impl>(database)) {}
 Department::~Department() = default;
 

@@ -4,7 +4,7 @@
 #include "ItemGroup/DTOs/CreateItemGroup.hpp"
 #include "ItemGroup/DTOs/GetItemGroup.hpp"
 #include "ItemGroup/DTOs/UpdateItemGroup.hpp"
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 
 #include <stdexcept>
 #include <string>
@@ -13,12 +13,12 @@
 namespace omnisphere::repositories {
 class ItemGroup {
 private:
-  std::shared_ptr<omnisphere::data::Database> database;
+  std::shared_ptr<omnisphere::data::DatabasePool> database;
   int GetCurrentSequence() const;
   bool UpdateItemGroupsSequence() const;
 
 public:
-  explicit ItemGroup(std::shared_ptr<omnisphere::data::Database> Database);
+  explicit ItemGroup(std::shared_ptr<omnisphere::data::DatabasePool> Database);
   ~ItemGroup() {};
 
   bool Create(const omnisphere::dtos::CreateItemGroup &createItemGroup) const;

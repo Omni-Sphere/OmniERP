@@ -1,7 +1,7 @@
 #include "Department.hpp"
 #include "Department/Models/Department.hpp"
 #include <OmniData/DataTable.hpp>
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 #include <OmniData/SQLParams.hpp>
 #include <OmniData/QueryBuilder.hpp>
 #include <memory>
@@ -11,13 +11,14 @@
 
 namespace omnisphere::repositories {
 DepartmentRepository::DepartmentRepository(
-    std::shared_ptr<omnisphere::data::Database> Database)
+    std::shared_ptr<omnisphere::data::DatabasePool> Database)
     : database(Database) {}
 
 DepartmentRepository::~DepartmentRepository() = default;
 
 bool DepartmentRepository::Create(
     const omnisphere::dtos::CreateDepartment &department) const {
+  auto db = database->Acquire();
   try {
     const std::string query =
         "INSERT INTO \"Departments\" (\"Entry\", \"Code\", \"Name\", \"CreatedBy\", \"CreateDate\", "
@@ -29,18 +30,18 @@ bool DepartmentRepository::Create(
         omnisphere::types::MakeSQLParam(department.Name),
         omnisphere::types::MakeSQLParam(department.CreatedBy)};
 
-    if (!database->RunPrepared(query, parameters,
+    if (!db->RunPrepared(query, parameters,
                                "DepartmentRepository::Create"))
       throw std::runtime_error("[RunPrepared exception]");
 
     if (!UpdateSequence())
       throw std::runtime_error("[UpdateSequence exception]");
 
-    database->CommitTransaction();
+    db->CommitTransaction();
 
     return true;
   } catch (const std::exception &e) {
-    database->RollbackTransaction();
+    db->RollbackTransaction();
     throw(std::runtime_error(std::string("[CreateDepartment Exception] ") +
                              e.what()));
   }
@@ -48,6 +49,7 @@ bool DepartmentRepository::Create(
 
 bool DepartmentRepository::Update(
     const omnisphere::dtos::UpdateDepartment &department) const {
+  auto db = database->Acquire();
   try {
     std::string query = "UPDATE \"Departments\" SET \"UpdateDate\" = CURRENT_TIMESTAMP";
     std::vector<omnisphere::types::SQLParam> parameters;
@@ -74,28 +76,29 @@ bool DepartmentRepository::Update(
     parameters.push_back(omnisphere::types::MakeSQLParam(department.UpdatedBy));
     parameters.push_back(omnisphere::types::MakeSQLParam(department.Entry));
 
-    if (!database->RunPrepared(query, parameters,
+    if (!db->RunPrepared(query, parameters,
                                "DepartmentRepository::Update"))
       throw std::runtime_error("[RunPrepared exception]");
 
-    database->CommitTransaction();
+    db->CommitTransaction();
 
     return true;
   } catch (const std::exception &e) {
-    database->RollbackTransaction();
+    db->RollbackTransaction();
     throw(std::runtime_error(std::string("[UpdateDepartment Exception] ") +
                              e.what()));
   }
 }
 
 omnisphere::types::DataTable DepartmentRepository::ReadAll(const std::vector<std::string>& fields) const {
+  auto db = database->Acquire();
   try {
     auto selectFields = omnisphere::types::FilterModelFields<omnisphere::models::Department>(fields);
     std::vector<omnisphere::types::Condition> conditions = {{"", "\"IsActive\"", "=", "true"}};
     auto qp = omnisphere::types::BuildQueryParts(selectFields, conditions);
     std::string query = "SELECT " + qp.SelectClause + " FROM \"Departments\" WHERE " + qp.WhereClause;
 
-    return database->FetchResults(query, "DepartmentRepository::ReadAll");
+    return db->FetchResults(query, "DepartmentRepository::ReadAll");
   } catch (const std::exception &e) {
     throw(std::runtime_error(std::string("[ReadAllDepartment Exception] ") +
                              e.what()));
@@ -105,6 +108,7 @@ omnisphere::types::DataTable DepartmentRepository::ReadAll(const std::vector<std
 omnisphere::types::DataTable DepartmentRepository::Read(
     const omnisphere::dtos::GetDepartment &getDepartment,
     const std::vector<std::string>& fields) const {
+  auto db = database->Acquire();
   try {
     auto selectFields = omnisphere::types::FilterModelFields<omnisphere::models::Department>(fields);
     std::vector<omnisphere::types::Condition> conditions;
@@ -132,7 +136,7 @@ omnisphere::types::DataTable DepartmentRepository::Read(
     std::string query = "SELECT " + qp.SelectClause + " FROM \"Departments\"" +
                         (qp.WhereClause.empty() ? "" : " WHERE " + qp.WhereClause);
 
-    return database->FetchPrepared(query, parameters,
+    return db->FetchPrepared(query, parameters,
                                    "DepartmentRepository::Read");
   } catch (const std::exception &e) {
     throw(std::runtime_error(std::string("[ReadDepartment Exception] ") +
@@ -141,31 +145,33 @@ omnisphere::types::DataTable DepartmentRepository::Read(
 }
 
 bool DepartmentRepository::Delete(int entry) const {
+  auto db = database->Acquire();
   try {
     const std::string query =
         "UPDATE \"Departments\" SET \"IsActive\" = false WHERE \"Entry\" = ?";
     std::vector<omnisphere::types::SQLParam> parameters = {
         omnisphere::types::MakeSQLParam(entry)};
 
-    if (!database->RunPrepared(query, parameters,
+    if (!db->RunPrepared(query, parameters,
                                "DepartmentRepository::Delete"))
       throw std::runtime_error("[RunPrepared exception]");
 
-    database->CommitTransaction();
+    db->CommitTransaction();
 
     return true;
   } catch (const std::exception &e) {
-    database->RollbackTransaction();
+    db->RollbackTransaction();
     throw(std::runtime_error(std::string("[DeleteDepartment Exception] ") +
                              e.what()));
   }
 }
 
 int DepartmentRepository::GetCurrentSequence() const {
+  auto db = database->Acquire();
   try {
     const std::string query = "SELECT COALESCE(\"DeparmentSequence\", 0) + 1 "
                               "\"DeptSequence\" FROM \"Sequences\" WHERE \"Entry\" = 1";
-    omnisphere::types::DataTable dataTable = database->FetchResults(
+    omnisphere::types::DataTable dataTable = db->FetchResults(
         query, "DepartmentRepository::GetCurrentSequence");
 
     return dataTable[0]["DeptSequence"];
@@ -176,11 +182,12 @@ int DepartmentRepository::GetCurrentSequence() const {
 }
 
 bool DepartmentRepository::UpdateSequence() const {
+  auto db = database->Acquire();
   try {
     const std::string query = "UPDATE \"Sequences\" SET \"DeparmentSequence\" = "
                               "COALESCE(\"DeparmentSequence\", 0) + 1 WHERE \"Entry\" = 1";
 
-    if (!database->RunStatement(query, "DepartmentRepository::UpdateSequence"))
+    if (!db->RunStatement(query, "DepartmentRepository::UpdateSequence"))
       throw std::runtime_error("[RunStatement exception]");
 
     return true;

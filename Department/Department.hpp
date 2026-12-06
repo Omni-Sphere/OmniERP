@@ -1,12 +1,12 @@
 #pragma once
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 #include "Department/DTOs/Department.hpp"
 #include "Department/Models/Department.hpp"
 
 namespace omnisphere::department {
 class Department {
 public:
-  explicit Department(std::shared_ptr<omnisphere::data::Database> database);
+  explicit Department(std::shared_ptr<omnisphere::data::DatabasePool> database);
   ~Department();
 
   omnisphere::models::Department

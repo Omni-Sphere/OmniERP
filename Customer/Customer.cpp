@@ -1,18 +1,18 @@
 #include "Customer/Customer.hpp"
 #include "Customer/Repositories/Customer.hpp"
 #include <OmniData/DataTable.hpp>
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 #include <OmniData/DataMapper.hpp>
 
 namespace omnisphere::services {
 struct Customer::Impl {
-  explicit Impl(std::shared_ptr<omnisphere::data::Database> database)
+  explicit Impl(std::shared_ptr<omnisphere::data::DatabasePool> database)
       : repository(database) {}
 
   omnisphere::repositories::Customer repository;
 };
 
-Customer::Customer(std::shared_ptr<omnisphere::data::Database> database)
+Customer::Customer(std::shared_ptr<omnisphere::data::DatabasePool> database)
     : pimpl(std::make_unique<Impl>(database)) {}
 
 Customer::~Customer() = default;

@@ -14,7 +14,7 @@
 namespace omnisphere::services {
 class Store {
 public:
-  explicit Store(std::shared_ptr<omnisphere::data::Database> database);
+  explicit Store(std::shared_ptr<omnisphere::data::DatabasePool> database);
   ~Store();
 
   std::optional<omnisphere::models::Store>

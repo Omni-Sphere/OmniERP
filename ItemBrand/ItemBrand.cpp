@@ -6,17 +6,17 @@
 #include "ItemBrand/Models/ItemBrand.hpp"
 #include "ItemBrand/Repositories/ItemBrand.hpp"
 #include <OmniData/DataTable.hpp>
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 
 namespace omnisphere::services {
 struct ItemBrand::Impl {
   std::shared_ptr<omnisphere::repositories::ItemBrand> itemBrandRepository;
-  explicit Impl(std::shared_ptr<omnisphere::data::Database> db)
+  explicit Impl(std::shared_ptr<omnisphere::data::DatabasePool> db)
       : itemBrandRepository(
             std::make_shared<omnisphere::repositories::ItemBrand>(db)) {}
 };
 
-ItemBrand::ItemBrand(std::shared_ptr<omnisphere::data::Database> db)
+ItemBrand::ItemBrand(std::shared_ptr<omnisphere::data::DatabasePool> db)
     : pimpl(std::make_unique<Impl>(db)) {}
 
 ItemBrand::~ItemBrand() = default;

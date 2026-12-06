@@ -13,7 +13,7 @@
 namespace omnisphere::repositories {
 class Store {
 public:
-  explicit Store(std::shared_ptr<omnisphere::data::Database> database);
+  explicit Store(std::shared_ptr<omnisphere::data::DatabasePool> database);
   ~Store();
 
   bool Create(const omnisphere::dtos::CreateStore &_store) const;
@@ -28,7 +28,7 @@ public:
          const omnisphere::dtos::SearchStore &filter) const;
 
 private:
-  std::shared_ptr<omnisphere::data::Database> Database;
+  std::shared_ptr<omnisphere::data::DatabasePool> Database;
 
   int GetCurrentSequence() const;
   bool UpdateStoreSequence() const;

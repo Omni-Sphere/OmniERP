@@ -1,19 +1,19 @@
 #include "Store/DTOs/SearchStore.hpp"
 #include <OmniData/DataMapper.hpp>
 #include <OmniData/DataTable.hpp>
-#include <OmniData/Database.hpp>
+#include <OmniData/DatabasePool.hpp>
 #include "Store/Repositories/Store.hpp"
 #include "Store/Store.hpp"
 
 namespace omnisphere::services {
 struct Store::Impl {
-  explicit Impl(std::shared_ptr<omnisphere::data::Database> database)
+  explicit Impl(std::shared_ptr<omnisphere::data::DatabasePool> database)
       : repository(database) {}
 
   omnisphere::repositories::Store repository;
 };
 
-Store::Store(std::shared_ptr<omnisphere::data::Database> database)
+Store::Store(std::shared_ptr<omnisphere::data::DatabasePool> database)
     : pimpl(std::make_unique<Impl>(database)) {}
 
 Store::~Store() = default;
