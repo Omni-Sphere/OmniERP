@@ -62,6 +62,7 @@ add_library(OmniERP SHARED
     Department/Repositories/Department.cpp
     Customer/Customer.cpp
     Customer/Repositories/Customer.cpp
+    Sales/Repositories/SalesRepository.cpp
 )
 
 target_include_directories(OmniERP
@@ -107,14 +108,10 @@ set(PUBLIC_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/Item/Item.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ItemGroup/ItemGroup.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ItemBrand/ItemBrand.hpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/Floor/Floor.hpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/Area/Area.hpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/Table/Table.hpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/Company/Company.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Store/Store.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Department/Department.hpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/Employee/Employee.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Customer/Customer.hpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Sales/SalesService.hpp
 )
 
 foreach(HDR ${PUBLIC_HEADERS})
@@ -130,28 +127,20 @@ endforeach()
 
 set(
     HEADER_DIRS
-    Floor/Models
-    Floor/DTOs
     Item/Models
     Item/DTOs
     ItemGroup/Models
     ItemGroup/DTOs
     ItemBrand/Models
     ItemBrand/DTOs
-    Area/Models
-    Area/DTOs
-    Table/Models
-    Table/DTOs
-    Company/Models
-    Company/DTOs
     Store/Models
     Store/DTOs
     Department/Models
     Department/DTOs
-    Employee/Models
-    Employee/DTOs
     Customer/Models
     Customer/DTOs
+    Sales/Models
+    Sales/DTOs
 )
 
 foreach(DIR ${HEADER_DIRS})

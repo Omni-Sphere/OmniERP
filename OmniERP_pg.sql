@@ -6,6 +6,50 @@
 --  POSNodes, POSShifts, POSOrders, POSInvoices viven en OmniPOS_pg.sql)
 -- =============================================================================
 
+CREATE SCHEMA IF NOT EXISTS erp;
+
+CREATE TABLE IF NOT EXISTS erp."SalesDocuments" (
+    "Entry"             SERIAL PRIMARY KEY,
+    "Code"              VARCHAR(64) NOT NULL UNIQUE,
+    "DocType"           VARCHAR(32) NOT NULL DEFAULT 'ORDER',
+    "Status"            VARCHAR(32) NOT NULL DEFAULT 'OPEN',
+    "StoreCode"         VARCHAR(64) NOT NULL,
+    "NodeCode"          VARCHAR(64),
+    "CustomerCode"      VARCHAR(64),
+    "CustomerTaxId"     VARCHAR(64),
+    "BaseDocumentCode"  VARCHAR(64),
+    "TableCode"         VARCHAR(64),
+    "Folio"             VARCHAR(64),
+    "ValidUntil"        TIMESTAMP,
+    "Subtotal"          DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    "TaxTotal"          DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    "DiscountTotal"     DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    "GrandTotal"        DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    "IsPaid"            BOOLEAN NOT NULL DEFAULT FALSE,
+    "PaymentMethodCode" VARCHAR(64),
+    "PaymentReference"  VARCHAR(128),
+    "CancelReason"      TEXT,
+    "CreatedBy"         VARCHAR(64) NOT NULL DEFAULT 'SYSTEM',
+    "CreateDate"        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "LastUpdatedBy"     VARCHAR(64),
+    "UpdateDate"        TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS erp."SalesDocumentLines" (
+    "Entry"        SERIAL PRIMARY KEY,
+    "DocumentCode" VARCHAR(64) NOT NULL REFERENCES erp."SalesDocuments"("Code") ON DELETE CASCADE,
+    "LineNum"      INTEGER NOT NULL,
+    "ItemCode"     VARCHAR(64) NOT NULL,
+    "ItemName"     VARCHAR(200) NOT NULL,
+    "Quantity"     DOUBLE PRECISION NOT NULL DEFAULT 1.0,
+    "UnitPrice"    DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    "Discount"     DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    "TaxRate"      DOUBLE PRECISION NOT NULL DEFAULT 16.0,
+    "LineTotal"    DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    "Notes"        TEXT,
+    "Status"       VARCHAR(32) NOT NULL DEFAULT 'OPEN'
+);
+
 DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'ItemType') THEN
         CREATE TYPE "ItemType" AS ENUM ('STANDARD', 'SERVICE', 'COMBO', 'RAW_MATERIAL');
